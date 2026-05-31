@@ -1,0 +1,52 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with rashi and birth details for Hindu Calendar and Kundli calculations",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The unique Firebase Auth user ID" },
+        "displayName": { "type": "string", "description": "The display name of the user" },
+        "email": { "type": "string", "description": "User email address" },
+        "gender": { "type": "string" },
+        "rashi": { "type": "string", "description": "Rashi name in Hindi" },
+        "birthDate": { "type": "string", "description": "Birth date in YYYY-MM-DD" },
+        "birthTime": { "type": "string", "description": "Birth time in HH:MM" },
+        "birthPlace": { "type": "string", "description": "Birth location/city" },
+        "remindersEnabled": { "type": "boolean", "description": "True if user subscribed to reminders/notifications" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email"]
+    },
+    "KundliMilan": {
+      "title": "KundliMilan",
+      "description": "Saved horoscope matching profiles",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string", "description": "The user who created this match entry" },
+        "boyName": { "type": "string" },
+        "boyRashi": { "type": "string" },
+        "boyNakshatra": { "type": "string" },
+        "girlName": { "type": "string" },
+        "girlRashi": { "type": "string" },
+        "girlNakshatra": { "type": "string" },
+        "matchScore": { "type": "number", "description": "Gun milan score out of 36" },
+        "matchReport": { "type": "string", "description": "Detailed astrological matching report" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "boyName", "girlName", "matchScore"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Stores user profiles containing birth details and preferences"
+    },
+    "users/{userId}/saved_kundlis/{matchId}": {
+      "schema": "KundliMilan",
+      "description": "Stores saved Kundli Milan checks for a user"
+    }
+  }
+}

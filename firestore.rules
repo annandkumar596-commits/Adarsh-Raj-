@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Catch-All Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection Diagnostic Path
+    match /test/connection {
+      allow read: if true;
+    }
+
+    // ASTROLOGICAL PRIMITIVES & GLOBALS
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 2. USER PROFILE COLLECTION Hardening
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      
+      allow create: if isOwner(userId)
+                    && isValidId(userId)
+                    && isValidUserProfile(incoming())
+                    && incoming().createdAt == request.time;
+                    
+      allow update: if isOwner(userId)
+                    && isValidUserProfile(incoming())
+                    && incoming().createdAt == existing().createdAt
+                    && incoming().updatedAt == request.time
+                    && incoming().uid == existing().uid
+                    && incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'gender', 'rashi', 'birthDate', 'birthTime', 'birthPlace', 'remindersEnabled', 'updatedAt'
+                       ]);
+                       
+      allow delete: if isOwner(userId);
+    }
+
+    // 3. SAVED KUNDLIS SUBCOLLECTION Hardening 
+    match /users/{userId}/saved_kundlis/{matchId} {
+      allow read, list: if isOwner(userId);
+      
+      allow create: if isOwner(userId)
+                    && isValidId(matchId)
+                    && isValidId(userId)
+                    && isValidKundli(incoming())
+                    && incoming().userId == userId
+                    && incoming().createdAt == request.time;
+                    
+      allow update: if isOwner(userId)
+                    && isValidKundli(incoming())
+                    && incoming().createdAt == existing().createdAt
+                    && incoming().userId == existing().userId
+                    && incoming().diff(existing()).affectedKeys().hasOnly([
+                         'boyName', 'boyRashi', 'boyNakshatra', 'girlName', 'girlRashi', 'girlNakshatra', 'matchScore', 'matchReport'
+                       ]);
+                       
+      allow delete: if isOwner(userId);
+    }
+
+    // --- HEALTHY SCHEMA VALIDATORS ---
+    
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'gender', 'rashi', 'birthDate', 'birthTime', 'birthPlace', 'remindersEnabled', 'createdAt', 'updatedAt'])
+        && data.keys().size() == 11
+        && data.uid is string && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 150
+        && data.gender is string && (data.gender == 'पुरुष' || data.gender == 'महिला' || data.gender == 'अन्य')
+        && data.rashi is string && data.rashi.size() <= 50
+        && data.birthDate is string && data.birthDate.size() == 10
+        && data.birthTime is string && data.birthTime.size() == 5
+        && data.birthPlace is string && data.birthPlace.size() <= 150
+        && data.remindersEnabled is bool;
+    }
+
+    function isValidKundli(data) {
+      return data.keys().hasAll(['id', 'userId', 'boyName', 'girlName', 'boyRashi', 'girlRashi', 'matchScore', 'matchReport', 'createdAt'])
+        && data.keys().size() <= 11 // optional boy/girl Nakshatra fields might exist
+        && data.id is string && data.id.size() <= 128
+        && data.userId is string && data.userId.size() <= 128
+        && data.boyName is string && data.boyName.size() >= 1 && data.boyName.size() <= 100
+        && data.girlName is string && data.girlName.size() >= 1 && data.girlName.size() <= 100
+        && data.boyRashi is string && data.boyRashi.size() <= 50
+        && data.girlRashi is string && data.girlRashi.size() <= 50
+        && data.matchScore is number && data.matchScore >= 0 && data.matchScore <= 36
+        && data.matchReport is string && data.matchReport.size() <= 100000;
+    }
+
+  }
+}

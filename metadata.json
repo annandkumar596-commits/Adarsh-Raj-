@@ -1,0 +1,6 @@
+{
+  "name": "भारतीय कैलेंडर और पंचांग",
+  "description": "सटीक दैनिक पंचांग, शुभ मुहूर्त, कुंडली मिलान, व्रत-त्योहार और दैनिक राशिफल की संपूर्ण जानकारी हिंदी में।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
